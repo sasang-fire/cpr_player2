@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPR 교육 영상 플레이어</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, "Malgun Gothic", sans-serif;
+      background: #111827;
+      color: #f9fafb;
+    }
+    .cpr-lang-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      max-width: 800px;
+      margin: 0 auto 10px;
+    }
+    .cpr-lang-btn {
+      padding: 6px 10px;
+      border: 1px solid #374151;
+      border-radius: 999px;
+      background: #1f2937;
+      color: #e5e7eb;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .cpr-lang-btn.active {
+      background: #ef4444;
+      border-color: #ef4444;
+      color: #fff;
+      font-weight: 600;
+    }
+    .cpr-video-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 800px;
+      margin: 0 auto;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .cpr-video-wrapper video {
+      width: 100%;
+      display: block;
+    }
+    #cpr-subtitle {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 94%;
+      max-width: 94%;
+      text-align: center;
+      font-size: clamp(11px, 2.5vw, 13.5px);
+      line-height: 1.35;
+      font-weight: 500;
+      color: #ffffff;
+      background: rgba(0, 0, 0, 0.62);
+      padding: 5px 10px;
+      border-radius: 6px;
+      white-space: pre-line;
+      word-break: keep-all;
+      max-height: 4.3em;
+      overflow: hidden;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      opacity: 0;
+    }
+    #cpr-subtitle.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="cpr-lang-bar" id="cpr-lang-bar">
+    <button type="button" class="cpr-lang-btn active" data-lang="ko">한국어</button>
+    <button type="button" class="cpr-lang-btn" data-lang="en">EN</button>
+    <button type="button" class="cpr-lang-btn" data-lang="vi">Tiếng Việt</button>
+    <button type="button" class="cpr-lang-btn" data-lang="uz">Oʻzbek</button>
+    <button type="button" class="cpr-lang-btn" data-lang="zh">中文</button>
+    <button type="button" class="cpr-lang-btn" data-lang="ne">नेपाली</button>
+    <button type="button" class="cpr-lang-btn" data-lang="th">ไทย</button>
+  </div>
+
+  <div class="cpr-video-wrapper">
+   <video id="cpr-video" src="cpr_player.mp4" controls playsinline muted preload="metadata"></video>
+    <div id="cpr-subtitle"></div>
+  </div>
+
+  <script>
+    const cprSubtitles = [
+      {
+        start: 4, end: 7.0,
+        ko: "쓰러진 사람을 발견하면 접근하여",
+        en: "If you find a collapsed person, approach them.",
+        vi: "Tiếp cận khi phát hiện người gục ngã.",
+        uz: "Yiqilgan odamni ko‘rsangiz, yaqinlashing.",
+        zh: "发现倒地者后请靠近。",
+        ne: "लडेको व्यक्ति भेटेमा नजिक जानुहोस् ।",
+        th: "เมื่อพบผู้หมดสติให้เข้าไปใกล้"
+      },
+      {
+        start: 7.0, end: 9.5,
+        ko: "어깨를 두드리며 반응을 확인합니다.",
+        en: "Tap the shoulders to check for a response.",
+        vi: "Vỗ vai để kiểm tra phản ứng.",
+        uz: "Yelkasiga qoqib, reaksiyasini tekshiring.",
+        zh: "拍打双肩确认反应。",
+        ne: "काँधमा थपथपाएर प्रतिक्रिया जाँच्नुहोस्।",
+        th: "ตบไหล่เพื่อตรวจสอบการตอบสนอง"
+      },
+      {
+        start: 9.5, end: 14.5,
+        ko: "반응이 없으면 119신고와 자동심장충격기(AED)를 요청합니다.",
+        en: "If no response, call 119 and request an AED.",
+        vi: "Nếu không phản ứng, gọi 119 và yêu cầu máy AED.",
+        uz: "Javob bo‘lmasa, 119 ga qo‘ng‘iroq qilib AED so‘rang.",
+        zh: "若无反应,请拨打119并请求AED。",
+        ne: "प्रतिक्रिया नआए ११९ मा खबर गरी AED माग्नुहोस् ।",
+        th: "หากไม่ตอบสนอง ให้โทร 119 และขอเครื่อง AED"
+      },
+      {
+        start: 14.5, end: 19.8,
+        ko: "10초 이내로 호흡을 살핍니다.",
+        en: "Check breathing within 10 seconds.",
+        vi: "Kiểm tra nhịp thở trong vòng 10 giây.",
+        uz: "10 soniya ichida nafasni tekshiring.",
+        zh: "10秒内观察呼吸。",
+        ne: "१० सेकेन्डभित्र सास जाँच्नुहोस् ।",
+        th: "ตรวจการหายใจภายใน 10 วินาที"
+      },
+      {
+        start: 19.8, end: 24.0,
+        ko: "호흡이 없거나 비정상(헐떡임)이면 깍지 낀 손을 가슴뼈 아래쪽 절반에 놓습니다.",
+        en: "If not breathing or breathing abnormally (gasping), place interlocked hands on the lower half of the sternum.",
+        vi: "Nếu không thở hoặc thở bất thường (thở ngáp), đặt hai tay đan vào nhau lên nửa dưới xương ức.",
+        uz: "Nafas olmayotgan yoki nafas olishi g‘ayritabiiy (hansirab, uzuq-uzuq) bo‘lsa, barmoqlaringizni bir-biriga kirishtirib, qo‘llaringizni to‘sh suyagining pastki yarmiga qo‘ying.",
+        zh: "若无呼吸或呼吸异常(濒死喘息),将双手交扣放在胸骨下半部。",
+        ne: "सास नफेरेको वा असामान्य सास (घ्यारघ्यार गर्दै अड्किएको सास) भए दुवै हातका औंलाहरू एकआपसमा फसाएर छातीको हड्डीको तल्लो आधा भागमा राख्नुहोस्।",
+        th: "หากไม่หายใจ หรือหายใจผิดปกติ (หายใจเฮือก) ให้วางมือที่ประสานกันบนครึ่งล่างของกระดูกหน้าอก"
+      },
+      {
+        start: 24.0, end: 29.0,
+        ko: "깊고 강하게 가슴을 압박합니다.\n(성인: 약 5cm 깊이, 분당 100~120회)",
+        en: "Compress the chest deeply and firmly.\n(Adults: about 5 cm deep, 100-120/min)",
+        vi: "Ép ngực sâu và mạnh.\n(Người lớn: sâu khoảng 5 cm, 100-120 lần/phút)",
+        uz: "Ko‘krakni chuqur va kuchli bosing.\n(Kattalar: chuqurligi taxminan 5 sm, daqiqasiga 100-120 marta)",
+        zh: "用力且深度按压胸部。\n(成人:深度约5厘米,每分钟100-120次)",
+        ne: "छातीलाई गहिरो र बलियो गरी थिच्नुहोस्।\n(वयस्कः करिब ५ से.मी. गहिरो, प्रति मिनेट १००-१२० पटक)",
+        th: "กดหน้าอกให้ลึกและแรง\n(ผู้ใหญ่: ลึกประมาณ 5 ซม. 100-120 ครั้ง/นาที)"
+      },
+      {
+        start: 29.0, end: 31,
+        ko: "AED가 오면 전원을 켜고 패드를 준비합니다.",
+        en: "When the AED arrives, turn it on and prepare the pads.",
+        vi: "Khi máy AED đến, bật nguồn và chuẩn bị miếng dán.",
+        uz: "AED kelsa, yoqing va padlarni tayyorlang.",
+        zh: "AED到达后开机并准备电极片。",
+        ne: "AED आएपछि अन गरी प्याड तयार गर्नुहोस्।",
+        th: "เมื่อเครื่อง AED มาถึง ให้เปิดเครื่องและเตรียมแผ่นแปะ"
+      },
+      {
+        start: 31, end: 35.0,
+        ko: "패드를 붙이는 동안에도 가슴압박을 멈추지 않습니다.",
+        en: "Continue chest compressions while the pads are being attached.",
+        vi: "Tiếp tục ép ngực ngay cả khi đang dán miếng dán.",
+        uz: "Padlarni yopishtirayotganda ham ko‘krak bosishni to‘xtatmang.",
+        zh: "贴电极片时也不要中断胸外按压。",
+        ne: "प्याड टाँस्दा पनि छाती थिच्न नरोक्नुहोस्।",
+        th: "กดหน้าอกต่อเนื่องแม้ในขณะติดแผ่นแปะ"
+      },
+      {
+        start: 35.0, end: 42.0,
+        ko: "패드는 오른쪽 쇄골 아래와 왼쪽 젖꼭지 아래 겨드랑이 중간선에 부착합니다.",
+        en: "Attach one pad below the right collarbone and the other on the left mid-axillary line, below the nipple.",
+        vi: "Dán một miếng dưới xương đòn phải, miếng còn lại ở đường nách giữa bên trái, phía dưới núm vú.",
+        uz: "Bir padni o‘ng o‘mrov suyagi ostiga, ikkinchisini chap ko‘krak uchidan pastda, o‘rta qo‘ltiq chizig‘iga yopishtiring.",
+        zh: "一片电极片贴于右锁骨下方,另一片贴于左乳头下方的腋中线处。",
+        ne: "एउटा प्याड दायाँ हँसुलीमुनि र अर्को बायाँ स्तनको मुन्टोभन्दा तल, काखीको बीच रेखामा टाँस्नुहोस्।",
+        th: "แปะแผ่นหนึ่งใต้ไหปลาร้าขวา อีกแผ่นที่แนวกึ่งกลางรักแร้ซ้าย ใต้ระดับหัวนม"
+      },
+      {
+        start: 42.0, end: 46.0,
+        ko: "AED 음성지시에 따라 환자에게서 떨어져 제세동을 실시합니다.",
+        en: "Step back as prompted by the AED and deliver a shock.",
+        vi: "Tránh xa theo hướng dẫn AED và sốc điện.",
+        uz: "AED ko‘rsatmasiga ko‘ra uzoqlashing va razryad bering.",
+        zh: "按AED语音提示远离患者并除颤。",
+        ne: "AED को निर्देशनअनुसार टाढा रही झट्का दिनुहोस् ।",
+        th: "ถอยห่างตามเสียงแนะนำของ AED และช็อกไฟฟ้า"
+      },
+      {
+        start: 46.0, end: 50.0,
+        ko: "제세동 실시 후 즉시 가슴압박을 이어갑니다.",
+        en: "Resume chest compressions immediately after defibrillation.",
+        vi: "Tiếp tục ép ngực ngay sau khi sốc điện.",
+        uz: "Razryaddan darhol keyin ko‘krak bosishni davom ettiring.",
+        zh: "除颤后立即继续胸外按压。",
+        ne: "झट्का दिएपछि तुरुन्तै छाती थिच्न सुरु गर्नुहोस् ।",
+        th: "หลังช็อกไฟฟ้า ให้กดหน้าอกต่อทันที"
+      },
+      {
+        start: 50.0, end: 53,
+        ko: "구급대가 올 때까지 멈추지 마세요.",
+        en: "Do not stop until paramedics arrive.",
+        vi: "Không dừng lại cho đến khi xe cứu thương tới.",
+        uz: "Tez yordam kelguncha to‘xtatmang.",
+        zh: "在救护车到达前请勿停止。",
+        ne: "एम्बुलेन्स नआएसम्म नरोक्नुहोस्।",
+        th: "อย่าหยุดจนกว่าหน่วยกู้ชีพจะมาถึง"
+      }
+    ];
+
+    window.currentLang = window.currentLang || "ko";
+    const cprVideo = document.getElementById("cpr-video");
+    const subtitleBox = document.getElementById("cpr-subtitle");
+    const langButtons = document.querySelectorAll(".cpr-lang-btn");
+    let rafId = null;
+
+    function updateCprSubtitle() {
+      const t = cprVideo.currentTime;
+      const lang = window.currentLang || "ko";
+      const active = cprSubtitles.find((item) => t >= item.start && t < item.end);
+
+      if (active && active[lang]) {
+        subtitleBox.textContent = active[lang];
+        subtitleBox.classList.add("show");
+      } else {
+        subtitleBox.textContent = "";
+        subtitleBox.classList.remove("show");
+      }
+    }
+
+    function startSubtitleLoop() {
+      if (rafId) return;
+      const tick = () => {
+        updateCprSubtitle();
+        if (!cprVideo.paused && !cprVideo.ended) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = null;
+        }
+      };
+      rafId = requestAnimationFrame(tick);
+    }
+
+    langButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        window.currentLang = btn.dataset.lang;
+        langButtons.forEach((b) => b.classList.toggle("active", b === btn));
+        updateCprSubtitle();
+      });
+    });
+
+    cprVideo.addEventListener("play", () => {
+      updateCprSubtitle();
+      startSubtitleLoop();
+    });
+
+    ["pause", "ended", "seeked", "loadedmetadata"].forEach((ev) => {
+      cprVideo.addEventListener(ev, () => {
+        if ((ev === "pause" || ev === "ended") && rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        updateCprSubtitle();
+      });
+    });
+  </script>
+</body>
+</html>
